@@ -88,15 +88,38 @@ The component makes a `<pre>` element that has a `<code>` element in it. Both ha
 var html = PrismizorHighlighter.Highlight("var x = 1;", PrismizorLanguages.CSharp);
 ```
 
+To highlight the code blocks in Markdown with this method, make a language registry with `PrismizorLanguageRegistryBuilder`, and pass it as the third argument.
+
+```csharp
+var registry = new PrismizorLanguageRegistryBuilder()
+    .Register(PrismizorLanguages.CSharp, "cs")
+    .Register(PrismizorLanguages.JavaScript, "js")
+    .Build();
+
+var html = PrismizorHighlighter.Highlight(markdown, PrismizorLanguages.Markdown, registry);
+```
+
 ## Code blocks in Markdown
 
 Prism.js highlights the code blocks in Markdown with the languages that are loaded. This library does the same with the languages that you register. A code block of a language that is not registered stays plain text.
 
+Register the languages with the `AddPrismizorLanguageRegistry()` extension method. The first argument of `Register()` is the language. The rest are the aliases that the code blocks can use, such as `cs` in `` ```cs ``. You can always use the Prism.js language ID, such as `csharp`, without giving it as an alias.
+
 ```csharp
 // Program.cs
-PrismizorLanguageRegistry.Register(PrismizorLanguages.CSharp, "cs");
-PrismizorLanguageRegistry.Register(PrismizorLanguages.JavaScript, "js");
+using Toolbelt.Blazor.Extensions.DependencyInjection;
+using Toolbelt.Blazor.Prismizor;
+...
+builder.Services.AddPrismizorLanguageRegistry(registry =>
+{
+    registry.Register(PrismizorLanguages.CSharp, "cs");
+    registry.Register(PrismizorLanguages.JavaScript, "js");
+});
 ```
+
+The `CodeBlock` component gets the registry from the services. If you don't call `AddPrismizorLanguageRegistry()`, the `CodeBlock` component still works, but the code blocks in Markdown stay plain text.
+
+If your app uses prerendering or the Interactive Auto render mode, register the languages in both projects, the server project and the client project.
 
 ## Differences from Prism.js
 
@@ -106,6 +129,50 @@ PrismizorLanguageRegistry.Register(PrismizorLanguages.JavaScript, "js");
 - The word boundary `\b` and the space `\s` in the patterns follow .NET, so they may not work the same way as Prism.js for non-ASCII characters.
 
 For the details, see [the design document](https://github.com/jsakamoto/Toolbelt.Blazor.Prismizor/blob/main/docs/design.md).
+
+## Migrating from version 1.x
+
+In version 1.x, you registered the languages for the code blocks in Markdown with the static `PrismizorLanguageRegistry` class. From version 2.0, register them as a service instead. The static class still works in version 2.x, but it is obsolete, and it will be removed in the next major version.
+
+If your `Program.cs` has code like this,
+
+```csharp
+// Version 1.x
+using Toolbelt.Blazor.Prismizor;
+...
+PrismizorLanguageRegistry.Register(PrismizorLanguages.CSharp, "cs");
+PrismizorLanguageRegistry.Register(PrismizorLanguages.JavaScript, "js");
+```
+
+rewrite it like this.
+
+```csharp
+// Version 2.x
+using Toolbelt.Blazor.Extensions.DependencyInjection;
+using Toolbelt.Blazor.Prismizor;
+...
+builder.Services.AddPrismizorLanguageRegistry(registry =>
+{
+    registry.Register(PrismizorLanguages.CSharp, "cs");
+    registry.Register(PrismizorLanguages.JavaScript, "js");
+});
+```
+
+If you call `PrismizorHighlighter.Highlight()` directly and rely on the static class for the code blocks in Markdown, pass a registry to the method instead.
+
+```csharp
+// Version 1.x
+PrismizorLanguageRegistry.Register(PrismizorLanguages.CSharp, "cs");
+var html = PrismizorHighlighter.Highlight(markdown, PrismizorLanguages.Markdown);
+
+// Version 2.x
+var registry = new PrismizorLanguageRegistryBuilder()
+    .Register(PrismizorLanguages.CSharp, "cs")
+    .Build();
+var html = PrismizorHighlighter.Highlight(markdown, PrismizorLanguages.Markdown, registry);
+```
+
+If you used `PrismizorLanguageRegistry.Clear()` to reset the languages between tests, you don't need it anymore. Make a new registry for each test instead.
 
 ## Release Notes
 
