@@ -12,6 +12,11 @@ public class PrismizorHighlighterTests
         .Select(property => (Grammar)property.GetValue(null)!)
         .ToDictionary(grammar => grammar.Id!);
 
+    // The same as PrismJS after loadLanguages(), which loads every language.
+    internal static readonly IPrismizorLanguageRegistry AllLanguagesRegistry = GrammarsById.Values
+        .Aggregate(new PrismizorLanguageRegistryBuilder(), (builder, grammar) => builder.Register(grammar))
+        .Build();
+
     private static IEnumerable<TestCaseData> Fixtures()
     {
         var solutionDir = FileIO.FindContainerDirToAncestor("*.slnx");
@@ -19,12 +24,6 @@ public class PrismizorHighlighterTests
         return Directory.GetFiles(fixturesDir, "*.txt", SearchOption.AllDirectories)
             .Order()
             .Select(path => new TestCaseData(path).SetArgDisplayNames($"{Path.GetFileName(Path.GetDirectoryName(path))}/{Path.GetFileName(path)}"));
-    }
-
-    [TearDown]
-    public void TearDown()
-    {
-        PrismizorLanguageRegistry.Clear();
     }
 
     [TestCaseSource(nameof(Fixtures))]
@@ -37,12 +36,7 @@ public class PrismizorHighlighterTests
         var grammar = GrammarsById[languageId];
 
         // PrismJS highlights the code blocks of Markdown with the languages that are loaded, and the fixtures load all.
-        if (languageId == "markdown")
-        {
-            foreach (var each in GrammarsById.Values) PrismizorLanguageRegistry.Register(each);
-        }
-
-        var html = PrismizorHighlighter.Highlight(code, grammar);
+        var html = PrismizorHighlighter.Highlight(code, grammar, AllLanguagesRegistry);
 
         html.Is(expected);
     }
@@ -82,9 +76,9 @@ public class PrismizorHighlighterTests
     [Test]
     public void Highlight_Markdown_HighlightsCodeBlock_WhenTheLanguageIsRegistered()
     {
-        PrismizorLanguageRegistry.Register(PrismizorLanguages.CSharp);
+        var registry = new PrismizorLanguageRegistryBuilder().Register(PrismizorLanguages.CSharp).Build();
 
-        var html = PrismizorHighlighter.Highlight("```csharp\nvar x = 1;\n```\n", PrismizorLanguages.Markdown);
+        var html = PrismizorHighlighter.Highlight("```csharp\nvar x = 1;\n```\n", PrismizorLanguages.Markdown, registry);
 
         html.Contains("<span class=\"token keyword\">var</span>").IsTrue();
     }
@@ -92,11 +86,54 @@ public class PrismizorHighlighterTests
     [Test]
     public void Highlight_Markdown_FindsRegisteredLanguageByAlias()
     {
-        PrismizorLanguageRegistry.Register(PrismizorLanguages.CSharp, "cs");
+        var registry = new PrismizorLanguageRegistryBuilder().Register(PrismizorLanguages.CSharp, "cs").Build();
 
-        var html = PrismizorHighlighter.Highlight("```cs\nvar x = 1;\n```\n", PrismizorLanguages.Markdown);
+        var html = PrismizorHighlighter.Highlight("```cs\nvar x = 1;\n```\n", PrismizorLanguages.Markdown, registry);
 
         html.Contains("<span class=\"token keyword\">var</span>").IsTrue();
+    }
+
+    [Test]
+    public void Highlight_Markdown_LeavesCodeBlockPlain_WhenAnotherLanguageIsRegistered()
+    {
+        var registry = new PrismizorLanguageRegistryBuilder().Register(PrismizorLanguages.JavaScript).Build();
+
+        var html = PrismizorHighlighter.Highlight("```csharp\nvar x = 1;\n```\n", PrismizorLanguages.Markdown, registry);
+
+        html.Contains("<span class=\"token code-block language-csharp\">var x = 1;</span>").IsTrue();
+    }
+
+    [Test]
+    public void Highlight_Markdown_FindsLanguageInObsoleteStaticRegistry()
+    {
+#pragma warning disable CS0618
+        PrismizorLanguageRegistry.Register(PrismizorLanguages.CSharp, "cs");
+        try
+        {
+            // The static registry is still searched when no registry is passed, until the next major version.
+            var html = PrismizorHighlighter.Highlight("```cs\nvar x = 1;\n```\n", PrismizorLanguages.Markdown);
+
+            html.Contains("<span class=\"token keyword\">var</span>").IsTrue();
+        }
+        finally
+        {
+            PrismizorLanguageRegistry.Clear();
+        }
+#pragma warning restore CS0618
+    }
+
+    [Test]
+    public void RegistryBuilder_Build_IsNotChangedByLaterRegistrations()
+    {
+        var builder = new PrismizorLanguageRegistryBuilder().Register(PrismizorLanguages.CSharp, "cs");
+        var registry = builder.Build();
+        builder.Register(PrismizorLanguages.JavaScript, "js");
+
+        registry.TryGet("csharp", out var byId).IsTrue();
+        byId.IsSameReferenceAs(PrismizorLanguages.CSharp);
+        registry.TryGet("cs", out var byAlias).IsTrue();
+        byAlias.IsSameReferenceAs(PrismizorLanguages.CSharp);
+        registry.TryGet("js", out _).IsFalse();
     }
 
     [Test]

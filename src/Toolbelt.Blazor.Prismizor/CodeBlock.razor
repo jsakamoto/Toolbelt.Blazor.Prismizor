@@ -1,3 +1,5 @@
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider ServiceProvider
 <pre tabindex="0" @attributes="this.AdditionalAttributes" class="@this.CssClass"><code class="@this.LanguageClass">@this.highlightedCode</code></pre>
 
 @code {
@@ -25,11 +27,20 @@
 
     private Grammar? lastLanguage;
 
+    private IPrismizorLanguageRegistry? registry;
+
     private string LanguageClass => "language-" + this.Language.Id;
 
     private string CssClass => this.AdditionalAttributes?.TryGetValue("class", out var userClass) == true
         ? $"{this.LanguageClass} {userClass}"
         : this.LanguageClass;
+
+    /// <inheritdoc/>
+    protected override void OnInitialized()
+    {
+        // The registry is optional, because only the languages that embed other languages, such as Markdown, need it.
+        this.registry = this.ServiceProvider.GetService<IPrismizorLanguageRegistry>();
+    }
 
     /// <inheritdoc/>
     protected override void OnParametersSet()
@@ -39,7 +50,7 @@
         // Highlight synchronously so that static SSR sends highlighted HTML in the first response.
         if (this.Code != this.lastCode || this.Language != this.lastLanguage)
         {
-            this.highlightedCode = new(PrismizorHighlighter.Highlight(this.Code ?? "", this.Language));
+            this.highlightedCode = new(PrismizorHighlighter.Highlight(this.Code ?? "", this.Language, this.registry));
             this.lastCode = this.Code;
             this.lastLanguage = this.Language;
         }

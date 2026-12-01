@@ -13,7 +13,16 @@ public static class PrismizorHighlighter
     /// </summary>
     /// <param name="code">The code to highlight.</param>
     /// <param name="grammar">The grammar of the language of the code, such as <see cref="PrismizorLanguages.CSharp"/>.</param>
-    public static string Highlight(string code, Grammar grammar)
+    public static string Highlight(string code, Grammar grammar) => Highlight(code, grammar, registry: null);
+
+    /// <summary>
+    /// Returns the HTML of the given code with syntax highlighting. The code embedded in it, such as the code blocks of
+    /// Markdown, is highlighted with the languages in the given registry.
+    /// </summary>
+    /// <param name="code">The code to highlight.</param>
+    /// <param name="grammar">The grammar of the language of the code, such as <see cref="PrismizorLanguages.CSharp"/>.</param>
+    /// <param name="registry">The registry that finds the languages of the embedded code. If it is <see langword="null"/>, the embedded code stays plain.</param>
+    public static string Highlight(string code, Grammar grammar, IPrismizorLanguageRegistry? registry)
     {
         ArgumentNullException.ThrowIfNull(code);
         ArgumentNullException.ThrowIfNull(grammar);
@@ -26,11 +35,11 @@ public static class PrismizorHighlighter
         hooks?.AfterTokenize(env);
 
         var builder = new StringBuilder(code.Length * 2);
-        Stringify(builder, env.Tokens, hooks, grammar.Id);
+        Stringify(builder, env.Tokens, hooks, grammar.Id, registry);
         return builder.ToString();
     }
 
-    private static void Stringify(StringBuilder builder, object content, GrammarHooks? hooks, string? language)
+    private static void Stringify(StringBuilder builder, object content, GrammarHooks? hooks, string? language, IPrismizorLanguageRegistry? registry)
     {
         switch (content)
         {
@@ -41,17 +50,17 @@ public static class PrismizorHighlighter
             case List<object> list:
                 foreach (var item in list)
                 {
-                    Stringify(builder, item, hooks, language);
+                    Stringify(builder, item, hooks, language, registry);
                 }
                 break;
 
             case Token token:
-                StringifyToken(builder, token, hooks, language);
+                StringifyToken(builder, token, hooks, language, registry);
                 break;
         }
     }
 
-    private static void StringifyToken(StringBuilder builder, Token token, GrammarHooks? hooks, string? language)
+    private static void StringifyToken(StringBuilder builder, Token token, GrammarHooks? hooks, string? language, IPrismizorLanguageRegistry? registry)
     {
         // The wrap hook of prism-markup.js, which shows the real character of an entity, works for every language.
         var isEntity = token.Type == "entity";
@@ -60,16 +69,16 @@ public static class PrismizorHighlighter
             builder.Append("<span class=\"token ").Append(token.Type);
             AppendAliases(builder, token.Alias);
             builder.Append("\">");
-            Stringify(builder, token.Content, hooks, language);
+            Stringify(builder, token.Content, hooks, language, registry);
             builder.Append("</span>");
             return;
         }
 
         var inner = new StringBuilder();
-        Stringify(inner, token.Content, hooks, language);
+        Stringify(inner, token.Content, hooks, language, registry);
         var classes = new List<string> { "token", token.Type };
         if (token.Alias is { } aliases) classes.AddRange(aliases);
-        var env = new WrapEnvironment(token.Type, inner.ToString(), classes, language);
+        var env = new WrapEnvironment(token.Type, inner.ToString(), classes, language, registry);
 
         if (isEntity)
         {

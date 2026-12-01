@@ -1,14 +1,22 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 
 namespace Toolbelt.Blazor.Prismizor;
 
 /// <summary>
-/// Holds the languages that other languages look up by name while they are highlighted, such as the code blocks of Markdown.
-/// It plays the role of <c>Prism.languages</c> in PrismJS. A language that is not registered is left plain, just as PrismJS
-/// leaves the code block of a language that is not loaded.
+/// The old way to register the languages that other languages look up by name, such as the code blocks of Markdown.
+/// Use <see cref="Toolbelt.Blazor.Extensions.DependencyInjection.PrismizorServiceCollectionExtensions.AddPrismizorLanguageRegistry"/> instead.
 /// </summary>
+[Obsolete(ObsoleteMessage)]
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static class PrismizorLanguageRegistry
 {
+    internal const string ObsoleteMessage =
+        "This class will be removed in the next major version. " +
+        "Register the languages with 'builder.Services.AddPrismizorLanguageRegistry(registry => registry.Register(PrismizorLanguages.CSharp, \"cs\"))' " +
+        "of the 'Toolbelt.Blazor.Extensions.DependencyInjection' namespace instead. " +
+        "To call PrismizorHighlighter.Highlight() directly, pass a registry made by 'new PrismizorLanguageRegistryBuilder().Register(...).Build()'.";
+
     private static readonly ConcurrentDictionary<string, Grammar> Grammars = new();
 
     /// <summary>

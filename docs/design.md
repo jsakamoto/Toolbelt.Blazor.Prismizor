@@ -13,9 +13,13 @@
 ## Public API
 
 - `<CodeBlock Code="..." Language="@PrismizorLanguages.CSharp" />` outputs `<pre tabindex="0" class="language-xxx"><code class="language-xxx">...</code></pre>`. Other attributes, such as `class`, go to the `pre` element.
-- `PrismizorHighlighter.Highlight(code, grammar)` returns the same HTML string as `Prism.highlight`.
+- `PrismizorHighlighter.Highlight(code, grammar)` returns the same HTML string as `Prism.highlight`. The overload `Highlight(code, grammar, registry)` also takes an `IPrismizorLanguageRegistry`.
 - `PrismizorLanguages.CSharp` and the like are the `Grammar` of each language. The language ID is in `Grammar.Id`.
-- `PrismizorLanguageRegistry.Register(grammar, aliases)` plays the role of `Prism.languages`. A language that finds another language by name uses it, such as the code blocks of Markdown. A language that is not registered is not highlighted, in the same way as a language that is not loaded in Prism.js.
+- `IPrismizorLanguageRegistry` plays the role of `Prism.languages`. A language that finds another language by name uses it, such as the code blocks of Markdown. A language that is not registered is not highlighted, in the same way as a language that is not loaded in Prism.js.
+  - The app registers it as a singleton service with `services.AddPrismizorLanguageRegistry(registry => registry.Register(grammar, aliases))` (namespace `Toolbelt.Blazor.Extensions.DependencyInjection`). Code that does not use DI makes one with `new PrismizorLanguageRegistryBuilder().Register(...).Build()`. The built registry never changes, so it needs no locks.
+  - The `CodeBlock` component looks for the service with `IServiceProvider.GetService`, and passes it to `Highlight`. The service is optional. Without it, the code blocks of Markdown stay plain.
+  - The highlighter passes the registry to the wrap hooks through `WrapEnvironment.Registry`, and the Markdown hook passes it on when it highlights a code block.
+- The static `PrismizorLanguageRegistry` class was the API of version 1.x. In version 2.x it is `[Obsolete]` and hidden from IntelliSense, but the Markdown hook still searches it after the registry that was passed. Remove the class and this fallback in the next major version.
 
 ## State of the grammars of the languages
 
@@ -63,8 +67,8 @@ In Prism.js, the grammars change depending on which components are loaded. Anoth
 - `\b`, `\B`, `\s`, and `\S` are not converted. The .NET versions consider Unicode (`\b` of JS matches only ASCII word characters, and `\s` of .NET includes U+0085 but not U+FEFF). The result may change for non-ASCII identifiers and special white space.
 - The following are not supported, and the generator reports an error for them. They are the `u` and `y` flags, named groups and `\k<name>`, and two or more `\D` or `\W` in one character class. All the current 288 languages can be generated.
 - Only the hooks of the language that is highlighted (the root grammar) run. Prism.js runs the hooks of all loaded languages, so for example a `code-block` of Markdown that is embedded in another language is not processed here, unlike in Prism.js.
-- There are no properties for the aliases of languages (`html`, `js`, `jinja2`, `hbs`, `md`, and so on). Give the aliases to the argument of `PrismizorLanguageRegistry.Register`.
-- There is no automatic loading like the autoloader plugin of Prism.js. So the code blocks of Markdown are highlighted only with the languages that are registered in `PrismizorLanguageRegistry`.
+- There are no properties for the aliases of languages (`html`, `js`, `jinja2`, `hbs`, `md`, and so on). Give the aliases to the argument of `PrismizorLanguageRegistryBuilder.Register`.
+- There is no automatic loading like the autoloader plugin of Prism.js. So the code blocks of Markdown are highlighted only with the languages that are registered in `IPrismizorLanguageRegistry`.
 - When a numeric character reference in Markdown is out of the Unicode range, Prism.js throws an exception, but this library leaves the text as it is.
 
 ## License
