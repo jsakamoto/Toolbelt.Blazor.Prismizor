@@ -39,7 +39,7 @@ cd tests/Toolbelt.Blazor.Prismizor.Test
 dotnet test
 ```
 
-- The `global.json` in the root puts the tests in MTP mode. The test project runs on both net10.0 and net11.0.
+- The `global.json` in the root puts the tests in MTP mode. The test project runs on net8.0, net9.0, net10.0, and net11.0.
 - The fixtures are compared with the line endings as they are, so `.gitattributes` sets them to `-text`.
 - The expected values are made by PrismJS in the same environment that the grammars are extracted from (`prism-env.mjs`). See [design.md](design.md) for the idea of the state of the grammars.
 - The `AllLanguages` test gives the same input to all languages and compares the result with PrismJS. Its purpose is to find mistakes in the grammar conversion and the hook ports in a wide range, so the input has no meaning.

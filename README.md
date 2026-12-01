@@ -24,7 +24,7 @@ Do you want to see how it looks before you install it? Open [Try it](https://jsa
 
 ## Supported Blazor versions
 
-This library supports ASP.NET Core Blazor version 10.0 and 11.0.
+This library supports ASP.NET Core Blazor version 8.0, 9.0, 10.0, and 11.0.
 
 ## How to install and use?
 
