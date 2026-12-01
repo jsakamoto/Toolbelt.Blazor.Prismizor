@@ -17,19 +17,12 @@ public class AllLanguagesTests
         return expected.Select(pair => new TestCaseData(pair.Key, pair.Value).SetArgDisplayNames(pair.Key));
     }
 
-    [TearDown]
-    public void TearDown()
-    {
-        PrismizorLanguageRegistry.Clear();
-    }
-
     [TestCaseSource(nameof(Languages))]
     public void Highlight_MatchesPrismJs(string languageId, string expected)
     {
         var sample = File.ReadAllText(Path.Combine(AllLanguagesDir, "sample.txt"));
-        foreach (var grammar in PrismizorHighlighterTests.GrammarsById.Values) PrismizorLanguageRegistry.Register(grammar);
 
-        var html = PrismizorHighlighter.Highlight(sample, PrismizorHighlighterTests.GrammarsById[languageId]);
+        var html = PrismizorHighlighter.Highlight(sample, PrismizorHighlighterTests.GrammarsById[languageId], PrismizorHighlighterTests.AllLanguagesRegistry);
 
         html.Is(expected);
     }

@@ -5,7 +5,7 @@ namespace Toolbelt.Blazor.Prismizor.Hooks;
 
 /// <summary>
 /// The hooks of markdown, which are the after-tokenize and wrap hooks of prism-markdown.js.
-/// They highlight the fenced code blocks with the languages in <see cref="PrismizorLanguageRegistry"/>.
+/// They highlight the fenced code blocks with the languages in <see cref="WrapEnvironment.Registry"/>.
 /// </summary>
 internal sealed partial class MarkdownHooks : GrammarHooks
 {
@@ -59,9 +59,12 @@ internal sealed partial class MarkdownHooks : GrammarHooks
         }
 
         // PrismJS loads a missing language with the autoloader plugin, but there is nothing like it here.
-        if (PrismizorLanguageRegistry.TryGet(codeLang, out var grammar))
+        // Until the next major version, the obsolete static registry is also searched.
+#pragma warning disable CS0618
+        if (env.Registry?.TryGet(codeLang, out var grammar) == true || PrismizorLanguageRegistry.TryGet(codeLang, out grammar))
+#pragma warning restore CS0618
         {
-            env.Content = PrismizorHighlighter.Highlight(TextContent(env.Content), grammar);
+            env.Content = PrismizorHighlighter.Highlight(TextContent(env.Content), grammar, env.Registry);
         }
     }
 
