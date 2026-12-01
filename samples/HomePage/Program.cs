@@ -2,6 +2,7 @@ using HomePage;
 using HomePage.Services;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Toolbelt.Blazor.Extensions.DependencyInjection;
 using Toolbelt.Blazor.Prismizor;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
@@ -19,9 +20,12 @@ static void ConfigureServices(IServiceCollection services)
     services.AddScoped<ThemeState>();
 
     // The code blocks in Markdown are highlighted only with the languages that are registered here.
-    PrismizorLanguageRegistry.Register(PrismizorLanguages.CSharp, "cs");
-    PrismizorLanguageRegistry.Register(PrismizorLanguages.JavaScript, "js");
-    PrismizorLanguageRegistry.Register(PrismizorLanguages.Css);
-    PrismizorLanguageRegistry.Register(PrismizorLanguages.Json);
-    PrismizorLanguageRegistry.Register(PrismizorLanguages.Bash, "sh");
+    services.AddPrismizorLanguageRegistry(registry =>
+    {
+        registry.Register(PrismizorLanguages.CSharp, "cs");
+        registry.Register(PrismizorLanguages.JavaScript, "js");
+        registry.Register(PrismizorLanguages.Css);
+        registry.Register(PrismizorLanguages.Json);
+        registry.Register(PrismizorLanguages.Bash, "sh");
+    });
 }
