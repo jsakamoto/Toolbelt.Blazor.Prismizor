@@ -1,2 +1,8 @@
+v.2.0.0
+- Feature: Added support for .NET 8 and .NET 9.
+- Feature: Added the AddPrismizorLanguageRegistry() extension method, which registers the languages for the code blocks in Markdown as a DI service.
+- Feature: Added an overload of PrismizorHighlighter.Highlight() that takes a language registry, so you can highlight the code blocks in Markdown without the static registry.
+- Obsolete: Marked the static PrismizorLanguageRegistry class as obsolete. It still works in this major version, but it will be removed in the next major version. See "Migrating from version 1.x" in the README.
+
 v.1.0.0
 - 1st release.
