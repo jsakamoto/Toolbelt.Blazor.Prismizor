@@ -14,6 +14,7 @@ This project re-implements Prism.js as a native Blazor syntax highlighting compo
 - [docs/research.md](docs/research.md) has the survey of the existing libraries, and the reason why we decided to port Prism.
 - [docs/design.md](docs/design.md) has the design policy, the key points of the implementation, and the known differences from PrismJS.
 - [docs/development.md](docs/development.md) has the folder structure, how to regenerate the grammars, and how to run the tests and the sample app.
+- [docs/generated-regex.md](docs/generated-regex.md) has the prototype and the measurements that show why we do not use `[GeneratedRegex]`, even for Blazor Server.
 
 ## Decisions
 
@@ -22,6 +23,7 @@ This project re-implements Prism.js as a native Blazor syntax highlighting compo
 - The project name and the root namespace are `Toolbelt.Blazor.Prismizor`.
 - Follow the behavior of Prism.js. When in doubt, match what Prism.js 1.30.0 really does.
 - The state of the grammars is the same as `loadLanguages()` of Prism.js (all languages loaded). The extensions that rewrite the grammar of another language (such as js-extras and jsdoc) are not applied to the language they rewrite. See [docs/design.md](docs/design.md) for the details.
+- The patterns are kept as strings and created with `new Regex` at the first use. We do not use `[GeneratedRegex]` for the grammars. A prototype (2026-12-04, branch `experiment/generated-regex`) showed a much slower first call without ReadyToRun, faster repeated calls only for some languages, and a much bigger dll. See [docs/generated-regex.md](docs/generated-regex.md).
 - The hooks of the languages are ported into `Hooks/`. The generator stops if a language needs a hook that is not ported. We never generate such a language without the hook.
 
 ## Status (2026-11-23)

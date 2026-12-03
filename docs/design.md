@@ -52,7 +52,7 @@ In Prism.js, the grammars change depending on which components are loaded. Anoth
 4. Generated code (`Languages/*.g.cs`)
    - For each language, an `internal static class XxxLanguage` is made, and its static constructor builds the grammar. `Root` is made first by a field initializer, so circular references between languages do not break it.
    - The root grammar of another language (for example, JavaScript in the `<script>` of markup) is not copied. It refers to `JavaScriptLanguage.Root`.
-   - `[GeneratedRegex]` is not used. A pattern is kept as a string, and `GrammarPattern.Regex` calls `new Regex` at the first use.
+   - `[GeneratedRegex]` is not used. A pattern is kept as a string, and `GrammarPattern.Regex` calls `new Regex` at the first use. See [generated-regex.md](generated-regex.md) for why the source generator does not pay off, even for Blazor Server.
    - `PrismizorLanguages` exposes one property for each language. If we put a dictionary with string keys there, all the languages would stay without being trimmed.
    - By measurement, even if all languages are included, the languages that are not used are removed by the Release publish (WebAssembly).
 5. Hooks (`Hooks/`)
