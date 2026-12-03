@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Summary &amp; Checkout</title>
+  <link rel="stylesheet" href="css/site.css" />
+  <style>
+    :root {
+      --accent: #0b6bcb;
+      --radius: 6px;
+    }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #222;
+      background: linear-gradient(to bottom, #fafafa 0%, #f0f0f0 100%);
+    }
+    .order-table th, .order-table td {
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    .order-table tr:nth-child(even) > td { background-color: #f7f9fc; }
+    .button.primary:hover:not([disabled]) {
+      background: var(--accent);
+      border-radius: var(--radius);
+      transition: background-color 120ms ease-in-out;
+    }
+    @media (max-width: 600px) {
+      .order-table { font-size: 0.875em; }
+      .sidebar::after { content: "\2014"; display: none !important; }
+    }
+  </style>
+</head>
+<body class="checkout" data-step="2">
+  <!-- The header is shared by all pages. -->
+  <header id="top">
+    <nav aria-label="Main">
+      <a href="/" class="logo"><img src="img/logo.svg" alt="Shop" width="120" height="32" /></a>
+      <ul>
+        <li><a href="/products?category=books&amp;sort=new">Books</a></li>
+        <li><a href="/products?category=music">Music</a></li>
+        <li><a href="/cart" aria-current="page">Cart (<span id="cart-count">3</span>)</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <h1>Order summary</h1>
+    <table class="order-table">
+      <thead>
+        <tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Price</th></tr>
+      </thead>
+      <tbody>
+        <tr data-sku="BK-1029"><td>The Pragmatic Programmer</td><td><input type="number" min="1" value="1" /></td><td>$39.99</td></tr>
+        <tr data-sku="MU-5521"><td>Kind of Blue (LP)</td><td><input type="number" min="1" value="2" /></td><td>$24.50</td></tr>
+      </tbody>
+    </table>
+    <form id="checkout" method="post" action="/checkout" novalidate>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required placeholder="you@example.com" />
+      <label><input type="checkbox" name="newsletter" checked /> Send me news</label>
+      <button type="submit" class="button primary" disabled>Place order</button>
+    </form>
+  </main>
+  <script type="module">
+    import { formatPrice } from './js/format.js';
+
+    const form = document.getElementById('checkout');
+    const email = form.querySelector('#email');
+    const submit = form.querySelector('button[type="submit"]');
+    const pattern = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+
+    /**
+     * Returns the total price of the rows in the table.
+     * @param {HTMLTableElement} table
+     */
+    function getTotal(table) {
+      let total = 0;
+      for (const row of table.tBodies[0].rows) {
+        const qty = Number(row.querySelector('input').value ?? 1);
+        const price = parseFloat(row.cells[2].textContent.replace('$', ''));
+        total += qty * price;
+      }
+      return Math.round(total * 100) / 100;
+    }
+
+    class CartState {
+      #items = new Map();
+      static instance = new CartState();
+
+      add(sku, qty = 1) {
+        this.#items.set(sku, (this.#items.get(sku) || 0) + qty);
+        return this;
+      }
+
+      get count() { return [...this.#items.values()].reduce((a, b) => a + b, 0); }
+    }
+
+    email.addEventListener('input', (e) => {
+      submit.disabled = !pattern.test(e.target.value);
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const body = new FormData(form);
+      body.append('total', String(getTotal(document.querySelector('.order-table'))));
+      try {
+        const res = await fetch(form.action, { method: 'POST', body });
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        console.log(`Ordered ${CartState.instance.count} items for ${formatPrice(getTotal(document.querySelector('.order-table')))}`);
+      } catch (err) {
+        console.error(err);
+        alert('Something went wrong. Please try again.');
+      }
+    });
+  </script>
+</body>
+</html>

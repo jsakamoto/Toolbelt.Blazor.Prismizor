@@ -25,6 +25,9 @@ internal class CodeEmitter(GrammarsFile file)
         ["php"] = @"<\?",
     };
 
+    // Experiment: languages that also get [GeneratedRegex] methods, used when PRISMIZOR_GENERATED_REGEX is defined.
+    private static readonly HashSet<string> GeneratedRegexLanguages = ["clike", "csharp", "css", "javascript", "markup"];
+
     private readonly Dictionary<int, LanguageEntry> languageByRootGrammar = file.Languages.ToDictionary(l => l.Grammar);
 
     /// <summary>
@@ -45,8 +48,17 @@ internal class CodeEmitter(GrammarsFile file)
     /// Returns the source code of the class that builds the grammar of the given language.
     /// </summary>
     /// <param name="language">The language to emit.</param>
-    public string EmitLanguage(LanguageEntry language)
+    public string EmitLanguage(LanguageEntry language) => this.EmitLanguageCore(language).Main;
+
+    /// <summary>
+    /// Returns the source code of the [GeneratedRegex] part of the given language, or <see langword="null"/> if the language does not have it.
+    /// </summary>
+    /// <param name="language">The language to emit.</param>
+    public string? EmitGeneratedRegex(LanguageEntry language) => this.EmitLanguageCore(language).GeneratedRegex;
+
+    private (string Main, string? GeneratedRegex) EmitLanguageCore(LanguageEntry language)
     {
+        var withGeneratedRegex = GeneratedRegexLanguages.Contains(language.Id);
         // Collect the grammars and patterns owned by this language. Another language's root is referenced, not copied.
         var grammarNames = new Dictionary<int, string>();
         var patternNames = new Dictionary<int, string>();
@@ -85,7 +97,7 @@ internal class CodeEmitter(GrammarsFile file)
         sb.AppendLine();
         sb.AppendLine("namespace Toolbelt.Blazor.Prismizor.Languages;");
         sb.AppendLine();
-        sb.AppendLine($"internal static class {className}");
+        sb.AppendLine($"internal static {(withGeneratedRegex ? "partial " : "")}class {className}");
         sb.AppendLine("{");
         sb.AppendLine($"    internal static readonly Grammar Root = new({Literal(language.Id)});");
         sb.AppendLine();
@@ -108,6 +120,12 @@ internal class CodeEmitter(GrammarsFile file)
             if (node.Alias is { Length: > 0 } alias) sb.Append($", alias: [{string.Join(", ", alias.Select(Literal))}]");
             if (node.Inside is { } inside) sb.Append($", inside: {grammarNames[inside]}");
             sb.AppendLine(");");
+        }
+
+        if (withGeneratedRegex)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"        AttachGeneratedRegex([{string.Join(", ", localPatterns.Select(id => patternNames[id]))}]);");
         }
 
         foreach (var id in localGrammars)
@@ -138,8 +156,44 @@ internal class CodeEmitter(GrammarsFile file)
         }
 
         sb.AppendLine("    }");
+        if (withGeneratedRegex)
+        {
+            sb.AppendLine();
+            sb.AppendLine("    // Without PRISMIZOR_GENERATED_REGEX this has no body, so the compiler removes the call and its array.");
+            sb.AppendLine("    static partial void AttachGeneratedRegex(GrammarPattern[] patterns);");
+        }
         sb.AppendLine("}");
-        return sb.ToString();
+        if (!withGeneratedRegex) return (sb.ToString(), null);
+
+        var rx = new StringBuilder();
+        rx.Append(this.Header);
+        rx.AppendLine("#if PRISMIZOR_GENERATED_REGEX");
+        rx.AppendLine("using System.Text.RegularExpressions;");
+        rx.AppendLine();
+        rx.AppendLine("namespace Toolbelt.Blazor.Prismizor.Languages;");
+        rx.AppendLine();
+        rx.AppendLine($"internal static partial class {className}");
+        rx.AppendLine("{");
+        rx.AppendLine("    static partial void AttachGeneratedRegex(GrammarPattern[] patterns)");
+        rx.AppendLine("    {");
+        for (var i = 0; i < localPatterns.Count; i++)
+        {
+            rx.AppendLine($"        patterns[{i}].Factory = Regex{i};");
+        }
+        rx.AppendLine("    }");
+        for (var i = 0; i < localPatterns.Count; i++)
+        {
+            var node = file.Patterns[localPatterns[i]];
+            var (pattern, options) = JsRegexConverter.Convert(node.Source, node.Flags);
+            rx.AppendLine();
+            rx.Append($"    [GeneratedRegex({Literal(pattern)}");
+            if (options != RegexOptions.None) rx.Append($", {OptionsExpression(options)}");
+            rx.AppendLine(")]");
+            rx.AppendLine($"    private static partial Regex Regex{i}();");
+        }
+        rx.AppendLine("}");
+        rx.AppendLine("#endif");
+        return (sb.ToString(), rx.ToString());
     }
 
     /// <summary>

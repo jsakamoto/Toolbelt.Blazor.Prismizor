@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Toolbelt.Blazor.Prismizor.Languages;
 
-internal static class ClikeLanguage
+internal static partial class ClikeLanguage
 {
     internal static readonly Grammar Root = new(@"clike");
 
@@ -25,6 +25,8 @@ internal static class ClikeLanguage
         var p9 = new GrammarPattern(@"[<>]=?|[!=]=?=?|--?|\+\+?|&&?|\|\|?|[?*/~^%]");
         var p10 = new GrammarPattern(@"[{}\[\];(),.:]");
 
+        AttachGeneratedRegex([p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10]);
+
         Root.Define([
             new(@"comment", [p0, p1]),
             new(@"string", [p2]),
@@ -41,4 +43,7 @@ internal static class ClikeLanguage
             new(@"punctuation", [p4]),
         ]);
     }
+
+    // Without PRISMIZOR_GENERATED_REGEX this has no body, so the compiler removes the call and its array.
+    static partial void AttachGeneratedRegex(GrammarPattern[] patterns);
 }

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Toolbelt.Blazor.Prismizor.Languages;
 
-internal static class JavaScriptLanguage
+internal static partial class JavaScriptLanguage
 {
     internal static readonly Grammar Root = new(@"javascript");
 
@@ -47,6 +47,8 @@ internal static class JavaScriptLanguage
         var p28 = new GrammarPattern(@"--|\+\+|\*\*=?|=>|&&=?|\|\|=?|[!=]==|<<=?|>>>?=?|[-+*/%&|^!=<>]=?|\.{3}|\?\?=?|\?\.?|[~:]");
         var p29 = new GrammarPattern(@"[{}\[\];(),.:]");
         var p30 = new GrammarPattern(@"[\s\S]+");
+
+        AttachGeneratedRegex([p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26, p27, p28, p29, p30]);
 
         Root.Define([
             new(@"comment", [p0, p1]),
@@ -105,4 +107,7 @@ internal static class JavaScriptLanguage
             new(@"regex-flags", [p15]),
         ]);
     }
+
+    // Without PRISMIZOR_GENERATED_REGEX this has no body, so the compiler removes the call and its array.
+    static partial void AttachGeneratedRegex(GrammarPattern[] patterns);
 }

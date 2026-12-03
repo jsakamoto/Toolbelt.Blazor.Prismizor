@@ -13,7 +13,10 @@ internal sealed class GrammarPattern(
     private Regex? regex;
 
     // Created on first use so that patterns of unused tokens cost nothing at startup.
-    internal Regex Regex => this.regex ??= new Regex(this.Source, this.Options);
+    internal Regex Regex => this.regex ??= this.Factory?.Invoke() ?? new Regex(this.Source, this.Options);
+
+    // Set only when the language is built with PRISMIZOR_GENERATED_REGEX ([GeneratedRegex] methods).
+    internal Func<Regex>? Factory { get; set; }
 
     internal string Source { get; } = pattern;
 

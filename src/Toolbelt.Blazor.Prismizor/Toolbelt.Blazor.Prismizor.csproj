@@ -23,6 +23,11 @@
     <PackageOutputPath>..\..\_dist\</PackageOutputPath>
   </PropertyGroup>
 
+  <!-- Experiment: build the languages listed in the generator with [GeneratedRegex] (dotnet build -p:PrismizorGeneratedRegex=true). -->
+  <PropertyGroup Condition="'$(PrismizorGeneratedRegex)' == 'true'">
+    <DefineConstants>$(DefineConstants);PRISMIZOR_GENERATED_REGEX</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <SupportedPlatform Include="browser" />
   </ItemGroup>

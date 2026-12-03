@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Toolbelt.Blazor.Prismizor.Languages;
 
-internal static class CssLanguage
+internal static partial class CssLanguage
 {
     internal static readonly Grammar Root = new(@"css");
 
@@ -29,6 +29,8 @@ internal static class CssLanguage
         var p12 = new GrammarPattern(@"!important\b", options: RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         var p13 = new GrammarPattern(@"(^|[^-a-z0-9])[-a-z0-9]+(?=\()", options: RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, lookbehind: true);
         var p14 = new GrammarPattern(@"[(){};:,]");
+
+        AttachGeneratedRegex([p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14]);
 
         Root.Define([
             new(@"comment", [p0]),
@@ -63,4 +65,7 @@ internal static class CssLanguage
             new(@"string", [p8]),
         ]);
     }
+
+    // Without PRISMIZOR_GENERATED_REGEX this has no body, so the compiler removes the call and its array.
+    static partial void AttachGeneratedRegex(GrammarPattern[] patterns);
 }

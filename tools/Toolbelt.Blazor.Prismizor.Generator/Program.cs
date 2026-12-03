@@ -33,6 +33,10 @@ foreach (var oldFile in Directory.GetFiles(outputDir, "*.g.cs"))
 foreach (var language in grammarsFile.Languages)
 {
     File.WriteAllText(Path.Combine(outputDir, $"{language.ClassName}Language.g.cs"), emitter.EmitLanguage(language));
+    if (emitter.EmitGeneratedRegex(language) is { } generatedRegex)
+    {
+        File.WriteAllText(Path.Combine(outputDir, $"{language.ClassName}Language.Regex.g.cs"), generatedRegex);
+    }
 }
 File.WriteAllText(Path.Combine(outputDir, "PrismizorLanguages.g.cs"), emitter.EmitPrismizorLanguages());
 
