@@ -1,0 +1,54 @@
+name: check prismjs
+
+on:
+  schedule:
+    # Every Monday at 00:17 UTC
+    - cron: "17 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout the code
+      - uses: actions/checkout@v7
+
+      # Open an issue for each new version of PrismJS on npm, including prereleases
+      - name: Check the versions of PrismJS
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(jq -er '.dependencies.prismjs' tools/prism-extract/package.json)
+          published=$(npm view prismjs dist-tags --json | jq -r '.[]')
+
+          # $current is in the list too, so semver always finds a match, and an exit code other than 0 is a real error.
+          versions=$(npx --yes semver@7 --include-prerelease --range ">=$current" $current $published | sort -u)
+
+          # Closed issues count too, so a version is reported only once.
+          titles=$(gh issue list --state all --limit 1000 --json title --jq '.[].title')
+
+          for version in $versions; do
+            if [ "$version" = "$current" ]; then continue; fi
+
+            title="Prism.js $version is available"
+            if grep -qxF "$title" <<< "$titles"; then
+              echo "$version is already reported."
+              continue
+            fi
+
+            gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" --body-file - << EOF
+          Prism.js $version is on npm. Prismizor is made from Prism.js $current.
+
+          - [The package on npm](https://www.npmjs.com/package/prismjs/v/$version)
+          - [The changes from $current](https://github.com/PrismJS/prism/compare/v$current...v$version)
+          - [The releases of Prism.js](https://github.com/PrismJS/prism/releases)
+          - [How to update PrismJS in this repository]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/development.md#add-a-language-or-update-prismjs)
+
+          If this is a prerelease, this issue is only a notice. We update Prismizor after the stable version is released.
+          EOF
+          done

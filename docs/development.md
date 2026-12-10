@@ -32,6 +32,14 @@ To update PrismJS, first change the version in `tools/prism-extract/package.json
 4. Put a sample `*.txt` in `tests/Toolbelt.Blazor.Prismizor.Test/Fixtures/<language ID>/`, and run `npm run fixtures` in `tools/prism-extract` to make the expected values. To make the expected values for all languages again, run `npm run all-languages-fixture`.
 5. Run the tests.
 
+## Find new versions of PrismJS
+
+The `check-prismjs.yml` workflow runs every Monday. It compares the versions of PrismJS on npm with the one in `tools/prism-extract/package.json`, and opens an issue for each newer version. You can also run it by hand from the Actions tab.
+
+- It reports prereleases too, but only as a notice. We update Prismizor after the stable version is released.
+- It does not report a version again if an issue with the same title exists, even if the issue is closed. So close the issue, but do not delete it or change its title.
+- GitHub stops scheduled workflows in a public repository after 60 days without activity. If that happens, enable the workflow again from the Actions tab.
+
 ## Tests
 
 ```
